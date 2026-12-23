@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isGitRef } from '@/lib/github-refs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
 const REPOS: Record<string, string> = { frontend: 'vidaisolutions/vidai-react', backend: 'vidaisolutions/vidai-backend' };
-const BRANCH = /^[A-Za-z0-9._/-]{1,100}$/; // branch name or commit sha
 const PER_PAGE = 100;
 const MAX_PAGES = 3; // newest 300 commits; beyond that link to GitHub
 
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   const sp = new URL(request.url).searchParams;
   const which = sp.get('repo') === 'frontend' ? 'frontend' : 'backend';
   const base = sp.get('base') || '', head = sp.get('head') || '';
-  if (!BRANCH.test(base) || !BRANCH.test(head)) return NextResponse.json({ error: 'Bad base/head' }, { status: 400 });
+  if (!isGitRef(base) || !isGitRef(head)) return NextResponse.json({ error: 'Bad base/head' }, { status: 400 });
   const repo = REPOS[which];
   const headers = { Authorization: `Bearer ${ghToken}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
   const get = (page: number) => fetch(`https://api.github.com/repos/${repo}/compare/${base}...${head}?per_page=${PER_PAGE}&page=${page}`, { headers, cache: 'no-store' });

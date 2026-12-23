@@ -193,7 +193,7 @@ Rotate the Neon password and admin/webhook secrets if they were ever committed t
 
 ## API
 
-All `GET`s are public. `POST/PUT/PATCH/DELETE` need admin auth (see `AUTHENTICATION.md`) except `/api/webhook` (own secret) and `/api/auth*`.
+All `GET`s are public except the ones marked admin. `POST/PUT/PATCH/DELETE` need admin auth (see `AUTHENTICATION.md`) except `/api/webhook` (own secret) and `/api/auth*`.
 
 | Endpoint | Description |
 |----------|-------------|
@@ -206,7 +206,7 @@ All `GET`s are public. `POST/PUT/PATCH/DELETE` need admin auth (see `AUTHENTICAT
 | `GET /api/summary` | Whole-table counts for the Delivery pulse: `total`, `success`, `failed`, `queued`, `awaiting_approval`, `rejected`, `rollbacks`, `today`, 14-day `days`, latest status per environment. `awaiting_approval` (like `queued`) is not running, and with `rejected` it is excluded from the success rate the UI computes. 30 s edge cache |
 | `GET /api/health` | Latest `Success` deployment per environment (used by `/health`; 60 s edge cache). It is **not** a live probe |
 | `GET /api/cluster-health` | Live probes of every environment's self-registered `api_url`, plus the static fallback list for envs without one: 11 backend API URLs (Preview, Demo-Preview, QA, Stage, Stage EUW2, Pre-Prod India, Pre-Prod USW, Pre-Prod Egypt, Prod Ankura, Prod Neotia, Production USW; the last reports OFFLINE until it goes live) — `HEALTHY` (2xx/3xx ≤ 2000 ms), `DEGRADED` (slow or 4xx/5xx), `OFFLINE` (timeout 4.5 s / network error). 120 s edge cache. Backend only — there is no frontend/CloudFront chunk probe |
-| `GET /api/compare?repo=&base=&head=&run_id=` | GitHub compare (ahead/behind, ≤30 commits, ≤50 files) between two refs; with only `head`, last 15 commits; optional Actions run details. Default repo `vidaisolutions/vidai-react`. Needs `GH_TOKEN` |
+| `GET /api/compare?repo=&base=&head=&run_id=` | GitHub compare (ahead/behind, ≤30 commits, ≤50 files) between two refs; with only `head`, last 15 commits; optional Actions run details. **Admin only**, because it returns commit messages and file names of private repos. `repo` must be `vidaisolutions/vidai-react` (default) or `vidaisolutions/vidai-backend`. Needs `GH_TOKEN` |
 | `GET /api/drift?repo=frontend\|backend` | Pending-commit counts per promotion pair (anchored on the last merged promotion PR; edge cache 120 s; needs `GH_TOKEN`) |
 | `GET /api/drift/commits?repo=&base=&head=` | Every commit in `base...head`, newest first — loaded when a radar chip is opened (newest 300; beyond that the UI links to the GitHub compare view). Has a text filter in the UI |
 | `GET /api/jira/filters` · `GET /api/jira/search?<filters>&sort=&limit=` | Option lists for the filter bar (people, types, priorities, statuses, labels, components, fix versions; cached 1 h) and the filtered ticket explorer (total + up to 200 issues). **Filter params** accepted by `search`, `stats` and `insights`: `assignee` (accountIds or `unassigned`), `reporter` (accountIds), `type`, `priority`, `status`, `label`, `component`, `version` (comma separated), `from` / `to` (created date, `YYYY-MM-DD`) and `q` (text). Values are validated and quoted before being put in JQL (admin) |

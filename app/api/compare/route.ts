@@ -1,12 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isAdminRequest } from '@/lib/auth';
+import { APP_REPOS, isGitRef } from '@/lib/github-refs';
 
+export const dynamic = 'force-dynamic';
+
+// Admin only: it returns commit messages and file names of private repos (middleware lets every GET through).
 export async function GET(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ error: 'Admin login required' }, { status: 401 });
   try {
     const { searchParams } = new URL(request.url);
     const repo = searchParams.get('repo') || 'vidaisolutions/vidai-react';
     const base = searchParams.get('base'); // older commit/branch/tag
     const head = searchParams.get('head'); // newer commit/branch/tag
     const runId = searchParams.get('run_id'); // GitHub Actions run ID
+
+    if (!APP_REPOS.has(repo)) return NextResponse.json({ error: 'Unknown repo' }, { status: 400 });
+    if ([base, head].some((r) => r && !isGitRef(r)) || (runId && !/^\d{1,20}$/.test(runId))) {
+      return NextResponse.json({ error: 'Bad base, head or run_id' }, { status: 400 });
+    }
 
     const ghToken = process.env.GH_TOKEN;
     if (!ghToken) {
