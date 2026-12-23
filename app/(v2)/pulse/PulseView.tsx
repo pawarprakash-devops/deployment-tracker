@@ -3,6 +3,7 @@
 // styles are the design's own; only its sample values were swapped for fields of the live view model (usePulse.ts).
 import { Fragment } from 'react';
 import InsightsTab from '../InsightsTab';
+import { ChangesScreen, DeployContents, RollbackHelp, UptimeBlock } from './Changes';
 import { css } from './css';
 import type { PrLink } from './data';
 import type { PulseVM } from './usePulse';
@@ -37,6 +38,7 @@ function Rail({ v }: { v: PulseVM }) {
 <span style={css("width: 48px; height: 48px; border-radius: 24px; background: #fff; border: 1px solid #eceef2; display: flex; align-items: center; justify-content: center; flex: none")}><Icon size={20} w={1.8} stroke="#121214"><path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2"></path><path d="M9 15l-3-3c1-4 5-8 13-9-1 8-5 12-9 13z"></path><circle cx="14.5" cy="9.5" r="1.5"></circle></Icon></span>
 <span className="pl-sp" style={css("height: 20px; flex: none")}></span>
 <button type="button" className={v.rOverview} onClick={v.goOverview} aria-label="Overview"><Icon size={18} w={1.8}><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></Icon>{v.hasAtt && (<><span style={css("position: absolute; top: 2px; right: 2px; width: 10px; height: 10px; border-radius: 5px; background: #ef4d6c; border: 2px solid #fff")}></span></>)}</button>
+<button type="button" className={v.rChanges} onClick={v.goChanges} aria-label="Changes"><Icon size={18} w={1.8}><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"></path><path d="M4 7.5l8 4.5 8-4.5M12 12v9"></path></Icon></button>
 <button type="button" className={v.rHistory} onClick={v.goHistory} aria-label="History"><Icon size={18} w={1.8}><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></Icon></button>
 <button type="button" className={v.rEnvironments} onClick={v.goEnvironments} aria-label="Environments"><Icon size={18} w={1.8}><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01M7 16.5h.01"></path></Icon></button>
 <button type="button" className={v.rPromotions} onClick={v.goPromotions} aria-label="Promotions"><Icon size={18} w={1.8}><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="12" r="2"></circle><path d="M6 8v8M8 6h4a4 4 0 0 1 4 4"></path></Icon></button>
@@ -334,6 +336,7 @@ function Drawer({ v }: { v: PulseVM }) {
 <div style={css("background: #f6f7f9; border-radius: 18px; padding: 14px")}><div style={css("font-size: 12px; color: #646978; font-weight: 500")}>Backend</div><div style={css("font: 500 14px 'JetBrains Mono', monospace; margin-top: 6px")}>{v.dvBe}</div><div style={css("font-size: 12px; color: #646978; margin-top: 2px")}>{v.dvBeAge}</div></div>
 </div>
 {v.dvHasPromo && (<><div style={css("display: flex; flex-direction: column; gap: 6px")}><span style={css("font-size: 12px; color: #646978; font-weight: 500")}>Promotions</span>{v.dvPromos.map((p, i) => (<Fragment key={i}><div style={css("display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 8px 0; border-bottom: 1px solid #f1f2f5")}><span>{p.txt}</span><span style={css(`${p.chip}; height: 24px; padding: 0 10px; border-radius: 12px; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; white-space: nowrap`)}>{p.label}</span></div></Fragment>))}</div></>)}
+<UptimeBlock env={v.dvName} />
 <div style={css("display: flex; flex-direction: column; gap: 4px")}><span style={css("font-size: 12px; color: #646978; font-weight: 500")}>Recent deploys</span>
 {v.dvDeps.map((d, i) => (<Fragment key={i}><button type="button" onClick={d.open} style={css("display: flex; align-items: center; gap: 10px; padding: 10px 0; border: 0; border-bottom: 1px solid #f1f2f5; background: transparent; text-align: left; cursor: pointer; font: inherit; color: #16181d")}><span style={css(`${d.partStyle}; height: 22px; min-width: 26px; border-radius: 6px; font: 600 11px 'JetBrains Mono', monospace; display: inline-flex; align-items: center; justify-content: center`)}>{d.part}</span><span style={css("flex: 1; min-width: 0; font: 400 13px 'JetBrains Mono', monospace")}>{d.branch} {d.short}</span><span style={css(`${d.stStyle}; height: 24px; padding: 0 10px; border-radius: 12px; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; white-space: nowrap`)}>{d.stLabel}</span></button></Fragment>))}
 {v.dvNoDeps && (<><span style={css("font-size: 13px; color: #646978; padding: 8px 0")}>No deploys in the loaded history.</span></>)}
@@ -351,6 +354,8 @@ function Drawer({ v }: { v: PulseVM }) {
 <div style={css("background: #f6f7f9; border-radius: 18px; padding: 14px")}><div style={css("font-size: 12px; color: #646978; font-weight: 500")}>Took</div><div style={css("font-size: 13px; font-weight: 500; margin-top: 6px")}>{v.ddDur}</div></div>
 </div>
 {v.ddAwait && (<><div style={css("background: #fff0e3; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px")}><span style={css("font-size: 14px; color: #a04a12; font-weight: 500")}>This deploy is waiting for an admin to approve it.</span><div style={css("display: flex; gap: 8px; flex-wrap: wrap")}><ExtLink url={v.ddUrl} cls="pl-btn pl-dk" onClick={v.ddApprove}>Approve and deploy</ExtLink><ExtLink url={v.ddUrl} cls="pl-btn" onClick={v.ddReject} style={css("background: #fff")}>Reject</ExtLink></div></div></>)}
+<DeployContents key={v.ddId} id={v.ddId} admin={v.admin} />
+{v.ddBack && <RollbackHelp key={v.ddId} b={v.ddBack} now={v.now} />}
 <ExtLink url={v.ddUrl} cls="pl-btn" onClick={v.ddWorkflow} style={css("align-self: flex-start")}><Icon size={14} w={1.8}><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></Icon>Open workflow run</ExtLink>
 </div></>)}
 </div></div>
@@ -391,6 +396,7 @@ export default function PulseView({ v }: { v: PulseVM }) {
 <TopBar v={v} />
 {v.screen === 'Insights' ? <Insights /> : v.loading ? <div role="status" style={css('padding: 40px 4px; font-size: 15px; color: #5d616d')}>Loading fleet data...</div> : (<>
 {v.screen === 'Overview' && <Overview v={v} />}
+{v.screen === 'Changes' && <ChangesScreen envs={v.envNames.map((e) => e.name)} now={v.now} admin={v.admin} openDeploy={v.openDeploy} />}
 {v.screen === 'Environments' && <Environments v={v} />}
 {v.screen === 'Promotions' && <Promotions v={v} />}
 {v.screen === 'History' && <History v={v} />}

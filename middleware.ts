@@ -9,6 +9,11 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Scheduled check - requires CRON_SECRET (handled in the cron route)
+  if (pathname === '/api/cron') {
+    return NextResponse.next();
+  }
+
   // Auth endpoints - always allow
   if (pathname.startsWith('/api/auth')) {
     return NextResponse.next();

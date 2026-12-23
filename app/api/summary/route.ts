@@ -26,7 +26,7 @@ export async function GET() {
                count(*) FILTER (WHERE ${QUEUED})::int AS queued,
                count(*) FILTER (WHERE ${AWAITING})::int AS awaiting_approval,
                count(*) FILTER (WHERE ${REJECTED})::int AS rejected,
-               count(*) FILTER (WHERE status ~* 'roll' OR notes ~* 'rollback')::int AS rollbacks,
+               count(*) FILTER (WHERE status ~* 'rolled' OR deployment_type = 'rollback')::int AS rollbacks,
                count(*) FILTER (WHERE ${DAY_UTC} = ${TODAY_UTC})::int AS today
         FROM d`),
       pool.query(`
