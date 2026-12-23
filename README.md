@@ -6,13 +6,20 @@ Deployment tracking, release-governance and delivery-metrics dashboard for VidAI
 
 ## Pages
 
-The tracker focuses on two dedicated views with shared topbar telemetry, live fleet health indicators, and a working `⌘K` command palette:
+The main dashboard follows the approved "VidAI Delivery redesign" (Pulse style). Code: `app/(v2)/pulse/`.
 
-| Tab | What it is |
+| Screen | What it is |
 |-----|-----------|
-| **Deployments** (`/`) | Main fleet dashboard: admin toolbar (Deploy release, Targets, Import/Export JSON, session sign-in), focal status pulse, headline telemetry tiles and 14-day delivery timeline, environment fleet cards (live health probe latency, FE/BE active branch and version, stale/failure warning), promotion radar with unmerged commit drift analysis and QA release windows, and the complete filterable deployment history table with compare modal and detail slide-over drawer |
-| **Insights** (`/?tab=insights`) | Delivery engineering metrics (operator sign-in): headline tiles, full DORA suite (Deployment Frequency, Lead Time for Changes, Change Failure Rate, Mean Time to Recovery), distribution by environment and status, recent failures, longest runs, operator leaderboard, and automated recovery audit trail (`GET /api/admin/stats`) |
+| **Overview** (`/`) | Fleet summary bar, latest deploys, the live deploy with its usual duration, "Needs your eyes" (alerts, snooze for today, approvals), success rate, deploys today, releases, 14-day activity, most-behind promotions, regions |
+| **Environments** (`/?tab=environments`) | Health, frontend / backend branch and last deploy per environment, with a detail drawer |
+| **Promotions** (`/?tab=promotions`) | Commits behind per promotion pair, backend or frontend, and the next QA window |
+| **History** (`/?tab=history`) | Every deploy with status, environment, date and text filters, and a detail drawer |
+| **Insights** (`/?tab=insights`) | DORA metrics, deploy calendar, distributions, failures and leaderboard (admin sign-in, `GET /api/admin/stats`) |
+| **Admin tools** (`/manage`) | The previous dashboard. Holds what the redesign does not draw: edit / import / delete deploys, environment targets, freeze windows, branch compare, release notes, fleet globe, drift radar, dark theme and the `⌘K` palette |
 
+`PulseView.tsx` is the design's markup with its inline styles kept as CSS strings (`css.ts` converts them), `pulse.css` its stylesheet with every class prefixed `pl-`, `usePulse.ts` the view model, `usePulseData.ts` the fetching and `data.ts` the API mapping. **Approve** and **Reject** open the GitHub run: the tracker has no API that can approve a GitHub environment review.
+
+The sections below on 3D motion, release tools and look describe `/manage` and Insights.
 Legacy URLs redirect automatically (`next.config.ts`): `/classic`, `/jira`, `/tickets`, `/health`, `/home`, `/pipeline`, `/my-view` → `/`, and `/admin` → `/?tab=insights`.
 
 Sections inside a tab are standalone components that talk through window events: `tracker:data-changed`, `tracker:refresh`, `tracker:compare`, `tracker:edit-deployment`, `tracker:delete-deployment`, `tracker:auth-changed`, `tracker:freeze-changed`. `AdminGate` shows a sign-in card on Tickets and Insights for non-admins.

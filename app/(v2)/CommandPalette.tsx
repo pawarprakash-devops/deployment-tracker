@@ -73,7 +73,7 @@ export default function CommandPalette() {
       title: 'Deployments Dashboard',
       subtitle: 'View environment fleet, radar and history',
       icon: <Layers size={16} className="text-accent" />,
-      onSelect: () => router.push('/'),
+      onSelect: () => router.push('/manage'),
     },
     {
       id: 'nav-insights',
@@ -91,7 +91,7 @@ export default function CommandPalette() {
       subtitle: 'Prod India cluster ap-south-1',
       icon: <Server size={16} />,
       onSelect: () => {
-        router.push('/');
+        router.push('/manage');
         setEnvFilter('Production (Neotia/Babyjoy)');
       },
     },
@@ -102,7 +102,7 @@ export default function CommandPalette() {
       subtitle: 'Prod Ankura cluster ap-south-1',
       icon: <Server size={16} />,
       onSelect: () => {
-        router.push('/');
+        router.push('/manage');
         setEnvFilter('Production (Ankura)');
       },
     },
@@ -113,7 +113,7 @@ export default function CommandPalette() {
       subtitle: 'Prod US West us-west-1 (prod_citmer)',
       icon: <Server size={16} />,
       onSelect: () => {
-        router.push('/');
+        router.push('/manage');
         setEnvFilter('Production USW');
       },
     },
@@ -124,7 +124,7 @@ export default function CommandPalette() {
       subtitle: 'Frankfurt eu-central-1 (preprod_egypt)',
       icon: <Server size={16} />,
       onSelect: () => {
-        router.push('/');
+        router.push('/manage');
         setEnvFilter('Pre-Prod Egypt');
       },
     },
@@ -135,7 +135,7 @@ export default function CommandPalette() {
       subtitle: 'Staging environment ap-south-1',
       icon: <Server size={16} />,
       onSelect: () => {
-        router.push('/');
+        router.push('/manage');
         setEnvFilter('Stage');
       },
     },
@@ -146,7 +146,7 @@ export default function CommandPalette() {
       subtitle: 'QA environment ap-south-1',
       icon: <Server size={16} />,
       onSelect: () => {
-        router.push('/');
+        router.push('/manage');
         setEnvFilter('QA');
       },
     },
@@ -157,7 +157,7 @@ export default function CommandPalette() {
       subtitle: 'Preview 99999 ap-south-1 (dev branch)',
       icon: <Server size={16} />,
       onSelect: () => {
-        router.push('/');
+        router.push('/manage');
         setEnvFilter('Preview');
       },
     },
@@ -169,7 +169,7 @@ export default function CommandPalette() {
       subtitle: 'Filter history by failure states',
       icon: <AlertTriangle size={16} className="text-danger" />,
       onSelect: () => {
-        router.push('/');
+        router.push('/manage');
         setStatusFilter('Failed');
       },
     },
@@ -180,7 +180,7 @@ export default function CommandPalette() {
       subtitle: 'Filter history by success states',
       icon: <CheckCircle2 size={16} className="text-success" />,
       onSelect: () => {
-        router.push('/');
+        router.push('/manage');
         setStatusFilter('Success');
       },
     },
