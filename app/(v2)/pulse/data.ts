@@ -42,7 +42,7 @@ export interface Dep {
 }
 export interface Env {
   name: string; tier: Tier; region: string; health: 'ok' | 'slow' | 'error' | 'down' | 'unknown'; ms: number | null; message: string;
-  fe: string; feAt: number; be: string; beAt: number; last: StatusKey; lastAt: number; note: string;
+  fe: string; feAt: number; be: string; beAt: number; last: StatusKey; lastAt: number; cluster: string; note: string;
 }
 /** Commits behind; -1 = a branch is missing, -2 = GitHub could not compare the pair, null = not loaded for this repo. */
 export interface Promo { from: string; fromB: string; to: string; toB: string; be: number | null; fe: number | null; why: string }
@@ -137,6 +137,7 @@ export function toEnvs(meta: EnvMetaRow[], healthRows: HealthRow[], probes: Map<
       be: be?.branch || branch, beAt: be?.at ?? 0,
       last: st,
       lastAt: last?.at ?? (st === 'Success' ? lastOkAt : 0),
+      cluster: row.cluster ?? '',
       note: st !== 'None' && !lastOkAt ? 'Health check reports no successful deploy on record' : '',
     } satisfies Env;
   });

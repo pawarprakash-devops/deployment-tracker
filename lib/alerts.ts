@@ -9,15 +9,21 @@ const isFailed = (s: string) => /(^|\s)failed$/i.test(s);
 const isSuccess = (s: string) => /(^|\s)success$/i.test(s);
 const fmt = (min: number) => (min < 90 ? `${Math.round(min)} min` : `${(min / 60).toFixed(1)} h`);
 
-async function post(text: string) {
+export const alertsOn = () => !!process.env.GCHAT_ALERT_WEBHOOK_URL;
+
+/** true = Google Chat accepted the message. */
+export async function post(text: string): Promise<boolean> {
   const url = process.env.GCHAT_ALERT_WEBHOOK_URL;
-  if (!url) return;
+  if (!url) return false;
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 4000);
   try {
-    await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify({ text }), signal: ctl.signal });
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify({ text }), signal: ctl.signal });
+    if (!r.ok) console.error('Alert delivery failed: HTTP', r.status);
+    return r.ok;
   } catch (e) {
     console.error('Alert delivery failed:', e instanceof Error ? e.message : e);
+    return false;
   } finally {
     clearTimeout(t);
   }

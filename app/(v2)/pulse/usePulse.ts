@@ -6,9 +6,10 @@ import { useSearchParams } from 'next/navigation';
 import { useShell } from '../ctx';
 import { REGIONS } from '../regions';
 import { ago, fmt, initials, nextQaWindow, shortVer, took, type Dep, type Env, type Promo, type StatusKey } from './data';
+import { canRollBack, rollbackWorkflow } from './rollback';
 import { usePulseData } from './usePulseData';
 
-const SCREENS = ['Overview', 'Environments', 'Promotions', 'History', 'Insights'] as const;
+const SCREENS = ['Overview', 'Changes', 'Environments', 'Promotions', 'History', 'Insights'] as const;
 type Screen = (typeof SCREENS)[number];
 const screenOf = (tab: string | null): Screen => SCREENS.find((s) => s.toLowerCase() === tab) ?? 'Overview';
 
@@ -320,6 +321,9 @@ export function usePulse() {
   const ddi = dd && depItem(dd);
   const dePromos = de ? rows.filter((p) => p.to === de.name || p.from === de.name) : [];
   const deDeps = de ? deps.filter((d) => d.env === de.name).slice(0, 5) : [];
+  const ddEnvRow = dd && envs.find((e) => e.name === dd.env);
+  // offered on the newest finished deploy: always when it failed, and on production also when it succeeded but misbehaves
+  const back = !!dd && (dd.st === 'Failed' || ddEnvRow?.tier === 'prod') && canRollBack(dd, deps);
   const partName = { FE: 'Frontend', BE: 'Backend', '': 'Deploy' };
 
   // ---- admin session ----
@@ -373,6 +377,7 @@ export function usePulse() {
     loadError: failed.length ? `Could not load ${failed.join(', ')}. Use Refresh to try again.` : '',
     // rail
     rOverview: pick(screen === 'Overview'), rHistory: pick(screen === 'History'), rEnvironments: pick(screen === 'Environments'), rPromotions: pick(screen === 'Promotions'), rInsights: pick(screen === 'Insights'),
+    rChanges: pick(screen === 'Changes'), goChanges: () => go('Changes'), admin, now, openDeploy: (id: string) => { if (deps.some((d) => d.id === id)) openDep(id)(); else note('That deploy is older than the loaded history'); },
     goOverview: () => go('Overview'), goHistory: () => goHistory(), goEnvironments: () => go('Environments'), goPromotions: () => go('Promotions'),
     goInsights: () => needAdmin('Insights shows internal data, so it needs an admin sign-in.', () => go('Insights')),
     adminRail: pick(admin), adminLabel: admin ? 'Signed in as admin' : 'Admin sign-in',
@@ -456,6 +461,8 @@ export function usePulse() {
     ddRun: dd ? (dd.run ? `Run #${dd.run}` : 'No run link') : '', ddEnv: dd?.env ?? '', ddPartName: dd ? partName[dd.part] : '', ddStStyle: ddi?.stStyle ?? '', ddStLabel: ddi?.stLabel ?? '',
     ddDate: dd ? `${ago(dd.at, now)} · ${new Date(dd.at).toLocaleDateString('en-GB')}` : '', ddBranch: dd?.branch || '—',
     ddVer: !dd?.ver ? 'no version recorded' : /^[0-9a-f]{7,40}$/i.test(dd.ver) ? `commit ${dd.ver}` : `version ${dd.ver}`, ddBy: dd?.by ?? '', ddPrs: dd?.prs ?? [], ddUrl: dd?.url ?? '', ddDur: ddi?.dur ?? '',
+    ddId: dd?.id ?? '',
+    ddBack: dd && back ? { failed: dd.st === 'Failed', id: dd.id, url: rollbackWorkflow(dd.env, ddEnvRow?.cluster ?? ''), cluster: ddEnvRow?.cluster ?? '', part: dd.part === 'FE' ? 'frontend' : dd.part === 'BE' ? 'backend' : 'both_frontend_and_backend' } : null,
     ddAwait: dd?.st === 'Awaiting', ddApprove: () => { if (dd) decide(dd, true); }, ddReject: () => { if (dd) decide(dd, false); }, ddWorkflow: () => { if (dd) openRun(dd, `Opened ${dd.run ? `run #${dd.run}` : 'the workflow run'} on GitHub Actions`); },
     // sign-in
     hasModal: !!modal, modalWhy: modal, closeModal, pw, onPw: (e: ChangeEvent<HTMLInputElement>) => setPw(e.target.value), onPwKey: (e: KeyboardEvent) => { if (e.key === 'Enter') void signIn(); }, signIn: () => void signIn(), signingIn,

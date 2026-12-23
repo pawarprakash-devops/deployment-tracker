@@ -24,6 +24,17 @@ Legacy URLs redirect automatically (`next.config.ts`): `/classic`, `/jira`, `/ti
 
 Sections inside a tab are standalone components that talk through window events: `tracker:data-changed`, `tracker:refresh`, `tracker:compare`, `tracker:edit-deployment`, `tracker:delete-deployment`, `tracker:auth-changed`, `tracker:freeze-changed`. `AdminGate` shows a sign-in card on Tickets and Insights for non-admins.
 
+### Changes, uptime, alerts and rollback help (2026-12-23)
+
+- **Changes** (`/?tab=changes`): the features, fixes and product modules in each deploy, read from its pull requests. A promotion is expanded into the PRs inside it; PRs that an earlier promotion already took to that branch are left out. The module comes from the title scope (`fix(ims): ...`), else words in the title, else the folders changed, else the description (`lib/changes.ts`). Both app repos are private, so **summaries of PR descriptions are only sent to a signed-in admin**; titles, modules and authors are public like the rest of the tracker.
+- **Where is my PR?** (same page): the environments a PR reached, directly, inside a promotion, or as a port (same title, other branch). A failed or cancelled run's PR counts from the next successful deploy; a rollback takes the last deploy out again.
+- PRs are read from GitHub once and kept in `pr_cache`. The scheduled check fills it in the background; the first full pass takes several runs, and the pages say what is still missing.
+- **Scheduled check**: `.github/workflows/monitor.yaml` calls `POST /api/cron` about every 10 minutes (GitHub may delay it). It stores one health check per environment (`health_checks`, 90 days) and sends Google Chat alerts: a **production** environment that fails two checks in a row and its recovery, and any deploy that is In Progress or Queued for 2 h or waiting for approval for 4 h (once each; rows older than 48 h are ignored). Limits: `lib/monitor-rules.ts`.
+- **Uptime** is in the environment drawer: 24 h / 7 d / 30 d, one bar per day, and response time before and after the last deploy.
+- **Rollback help** is in the drawer of the newest deploy of a part when it failed, and on production also when it succeeded: the last good deploy and a link to the right workflow. The tracker never starts a rollback.
+- **Freeze check**: `GET /api/freeze/check?environment=<name>`, asked by the vidai-devops deploy workflows before they start.
+- New tables are created on first use; there is no migration to run.
+
 ### 3D motion and release tools (2026-11-23)
 
 | Feature | Where | Notes |
@@ -174,7 +185,8 @@ Jira stays off in this setup (see Known limits), so tickets appear with keys onl
 | `JIRA_PROJECT_KEYS` | `/api/jira/stats`, key detection | Comma-separated project keys (e.g. `CORE,EMR`); required for metrics, and limits which `ABC-123` patterns count as tickets |
 | `GCHAT_ALERT_WEBHOOK_URL` | `lib/alerts.ts` | Optional Google Chat webhook: alerts on failed **production** deployments and on production recovery with time-to-restore vs target (lower environments never alert) |
 | `MTTR_TARGET_MINUTES` (default `30`) | `lib/alerts.ts` | MTTR target a recovery message is compared with |
-| `GH_TOKEN` | `/api/compare` | GitHub token with read access to the compared repos |
+| `GH_TOKEN` | `/api/compare`, `/api/drift`, `/api/changes` | GitHub token with read access to the compared repos |
+| `CRON_SECRET` | `POST /api/cron` | Long random value, set in Vercel **and** as a GitHub Actions secret of this repo. Unset → the scheduled check answers 401 and nothing is stored |
 | `USE_MOCK_DATA` | `lib/db.ts` | Dev-only mock flag |
 
 Rotate the Neon password and admin/webhook secrets if they were ever committed to git history (earlier versions of these docs contained them).

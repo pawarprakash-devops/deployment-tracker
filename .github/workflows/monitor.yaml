@@ -1,0 +1,25 @@
+name: Monitor
+# Calls the tracker's scheduled check: stores health history, sends down / stuck-deploy alerts, reads new pull requests.
+# Needs the repository secret CRON_SECRET, with the same value as CRON_SECRET in Vercel.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Run the scheduled check
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "::warning::CRON_SECRET is not set, nothing was checked"; exit 0; fi
+          curl -sS --fail-with-body --max-time 90 -X POST -H "Authorization: Bearer $CRON_SECRET" https://vidai-deployments.vercel.app/api/cron
