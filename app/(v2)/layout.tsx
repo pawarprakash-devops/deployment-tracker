@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import './tokens.css';
 import './shell.css';
-import AppShell from './AppShell';
+import './pulse/pulse.css';
 import ClientOnly from './ClientOnly';
 import { ShellProvider } from './ctx';
 
@@ -15,9 +15,7 @@ export default function V2Layout({ children }: { children: React.ReactNode }) {
   return (
     <ShellProvider>
       <ClientOnly>
-        <Suspense fallback={null}>
-          <AppShell>{children}</AppShell>
-        </Suspense>
+        <Suspense fallback={null}>{children}</Suspense>
       </ClientOnly>
     </ShellProvider>
   );
