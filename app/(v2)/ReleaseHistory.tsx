@@ -220,7 +220,9 @@ export default function ReleaseHistory() {
       const left = rows.find((r) => r.id === compareIds[0]);
       const right = rows.find((r) => r.id === compareIds[1]);
       if (left && right) {
-        window.dispatchEvent(new CustomEvent('tracker:compare', { detail: { left, right } }));
+        // The dialog shows A as the older deploy, whichever was ticked first.
+        const [a, b] = new Date(left.started_at) <= new Date(right.started_at) ? [left, right] : [right, left];
+        window.dispatchEvent(new CustomEvent('tracker:compare', { detail: { a, b } }));
       }
     }
   };

@@ -88,6 +88,7 @@ export default function ReleaseCompare() {
     const base = refFor(pair.a, repo, envMeta), head = refFor(pair.b, repo, envMeta);
     const get = async (qs: string): Promise<CompareData | null> => {
       const r = await fetch(`/api/compare?repo=${encodeURIComponent(slug)}${qs}`, { signal: ctl.signal });
+      if (r.status === 401) throw new Error('signin');
       if (!r.ok) return null;
       const j = (await r.json()) as CompareData & { error?: string };
       return j.error ? null : j;
@@ -106,7 +107,7 @@ export default function ReleaseCompare() {
         }
         setResult(res ?? { kind: 'none', msg: head ? 'Commit comparison needs GH_TOKEN or valid refs.' : 'No branch or ref recorded for these deployments.' });
       } catch (e) {
-        if ((e as Error).name !== 'AbortError') setResult({ kind: 'none', msg: 'Commit comparison needs GH_TOKEN or valid refs.' });
+        if ((e as Error).name !== 'AbortError') setResult({ kind: 'none', msg: (e as Error).message === 'signin' ? 'Sign in as admin to see the code changes.' : 'Commit comparison needs GH_TOKEN or valid refs.' });
       } finally {
         if (!ctl.signal.aborted) setLoading(false);
       }

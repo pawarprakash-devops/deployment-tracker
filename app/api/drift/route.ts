@@ -59,7 +59,7 @@ async function promotionPairs(): Promise<Pair[]> {
 
 const REPOS: Record<string, string> = { frontend: 'vidaisolutions/vidai-react', backend: 'vidaisolutions/vidai-backend' };
 
-// GET /api/drift?repo=frontend|backend   (public read, like /api/compare; needs GH_TOKEN on the server)
+// GET /api/drift?repo=frontend|backend   (public read; needs GH_TOKEN on the server)
 export async function GET(request: NextRequest) {
   const ghToken = process.env.GH_TOKEN;
   if (!ghToken) return NextResponse.json({ error: 'GitHub token not configured' }, { status: 500 });
