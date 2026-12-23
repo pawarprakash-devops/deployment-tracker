@@ -54,7 +54,7 @@ const utcDay = (at: number) => new Date(at).toISOString().slice(0, 10); // the A
 const dayLabel = (iso: string) => iso.slice(8, 10);
 const dayLong = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
-const depText = (d: Dep) => `${d.branch} ${d.ver} ${d.by} ${d.pr} ${d.run} ${d.env}`.toLowerCase();
+const depText = (d: Dep) => `${d.branch} ${d.ver} ${d.by} ${d.prs.map((p) => p.label).join(' ')} ${d.run} ${d.env}`.toLowerCase();
 
 type Drawer = { type: 'env'; name: string } | { type: 'dep'; id: string } | null;
 type HistStatus = 'all' | 'Success' | 'Running' | 'Awaiting' | 'Failed';
@@ -152,17 +152,16 @@ export function usePulse() {
     setPw('');
     setModal(why);
   };
+  // The run opens through a real link in the page (ExtLink); this only says what happened.
   const openRun = (d: Dep, msg: string) => {
-    if (!d.url) { note('No workflow link was recorded for this deploy'); return; }
-    window.open(d.url, '_blank', 'noopener,noreferrer');
-    note(msg);
+    note(d.url ? msg : 'No workflow link was recorded for this deploy');
   };
   // The tracker only records deploys. The approval itself is a GitHub environment review on the run.
   const decide = (d: Dep, ok: boolean) => openRun(d, `${ok ? 'Approve' : 'Reject'} it on GitHub: review run ${d.run ? `#${d.run}` : 'page'} opened`);
 
   const depItem = (d: Dep) => ({
     env: d.env, part: d.part || '–', partStyle: PART[d.part], branch: d.branch || '—', short: shortVer(d.ver), by: d.by,
-    runTxt: d.run ? `#${d.run}` : 'No run link', prTxt: d.pr ? `PR #${d.pr}` : 'No PR', envPr: d.pr ? `${d.env} · PR #${d.pr}` : d.env,
+    runTxt: d.run ? `#${d.run}` : 'No run link', runUrl: d.url, prs: d.prs,
     dur: d.st === 'Running' || d.st === 'Awaiting' || d.st === 'Queued' ? '—' : took(d.secs), when: ago(d.at, now),
     stStyle: chip(d.st), stLabel: d.st === 'Other' ? d.rawStatus : ST[d.st][2], open: openDep(d.id), approve: () => decide(d, true),
   });
@@ -398,8 +397,8 @@ export function usePulse() {
     ohChips: ST_OPTS.map(([k, label]) => ({ label, n: k === 'all' ? latest.length : latest.filter((d) => d.st === k).length, cls: pick(ohst === k, 'pl-pill'), pick: () => setOhst(k) })),
     // live card
     hasRun: !!run, noRun: !run, runWhen: run ? ago(run.at, now) : '', runPart: run?.part ?? '', runBranch: run?.branch ?? '', runEnv: run?.env ?? '',
-    runMeta: run ? [run.by, run.pr && `PR #${run.pr}`, envs.find((e) => e.name === run.env)?.region].filter(Boolean).join(' · ') : '',
-    runOpen: run ? openDep(run.id) : () => {}, ...runTimes,
+    runMeta: run ? [run.by, envs.find((e) => e.name === run.env)?.region].filter(Boolean).join(' · ') : '',
+    runPrs: run?.prs ?? [], runUrl: run?.url ?? '', runOpen: () => { if (run) openRun(run, `Opened ${run.run ? `run #${run.run}` : 'the workflow run'} on GitHub Actions`); }, ...runTimes,
     // needs your eyes
     tAtt: pick(otab === 'att', 'pl-tab'), tAppr: pick(otab === 'appr', 'pl-tab'), setAtt: () => setOtab('att'), setAppr: () => setOtab('appr'), isAttTab: otab === 'att', isApprTab: otab === 'appr',
     att, attCount: att.length, hasAtt: att.length > 0, noAtt: att.length === 0 && !failed.length && !data.noProbes && !!drift?.be && !!drift.fe, hasSnoozed: nSnoozed > 0, snzTxt: `${nSnoozed} snoozed`, restoreSnz: () => snooze([]),
@@ -456,7 +455,7 @@ export function usePulse() {
     dvDeps: deDeps.map(depItem), dvNoDeps: deDeps.length === 0, dvHistory: () => goHistory({ env: de?.name }),
     ddRun: dd ? (dd.run ? `Run #${dd.run}` : 'No run link') : '', ddEnv: dd?.env ?? '', ddPartName: dd ? partName[dd.part] : '', ddStStyle: ddi?.stStyle ?? '', ddStLabel: ddi?.stLabel ?? '',
     ddDate: dd ? `${ago(dd.at, now)} · ${new Date(dd.at).toLocaleDateString('en-GB')}` : '', ddBranch: dd?.branch || '—',
-    ddVer: !dd?.ver ? 'no version recorded' : /^[0-9a-f]{7,40}$/i.test(dd.ver) ? `commit ${dd.ver}` : `version ${dd.ver}`, ddBy: dd?.by ?? '', ddPr: dd?.pr ? `#${dd.pr}` : 'None', ddDur: ddi?.dur ?? '',
+    ddVer: !dd?.ver ? 'no version recorded' : /^[0-9a-f]{7,40}$/i.test(dd.ver) ? `commit ${dd.ver}` : `version ${dd.ver}`, ddBy: dd?.by ?? '', ddPrs: dd?.prs ?? [], ddUrl: dd?.url ?? '', ddDur: ddi?.dur ?? '',
     ddAwait: dd?.st === 'Awaiting', ddApprove: () => { if (dd) decide(dd, true); }, ddReject: () => { if (dd) decide(dd, false); }, ddWorkflow: () => { if (dd) openRun(dd, `Opened ${dd.run ? `run #${dd.run}` : 'the workflow run'} on GitHub Actions`); },
     // sign-in
     hasModal: !!modal, modalWhy: modal, closeModal, pw, onPw: (e: ChangeEvent<HTMLInputElement>) => setPw(e.target.value), onPwKey: (e: KeyboardEvent) => { if (e.key === 'Enter') void signIn(); }, signIn: () => void signIn(), signingIn,

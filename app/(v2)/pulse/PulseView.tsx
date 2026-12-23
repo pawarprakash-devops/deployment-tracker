@@ -4,6 +4,7 @@
 import { Fragment } from 'react';
 import InsightsTab from '../InsightsTab';
 import { css } from './css';
+import type { PrLink } from './data';
 import type { PulseVM } from './usePulse';
 
 function Icon({ size, w, stroke = 'currentColor', cls, children }: { size: number; w: number; stroke?: string; cls?: string; children: React.ReactNode }) {
@@ -13,6 +14,19 @@ function Icon({ size, w, stroke = 'currentColor', cls, children }: { size: numbe
     </svg>
   );
 }
+
+/** Opens in a new tab. Without a URL it is a button, so the click can still say why nothing opens. */
+function ExtLink({ url, cls = '', style, onClick, children }: { url: string; cls?: string; style?: React.CSSProperties; onClick?: () => void; children: React.ReactNode }) {
+  return url
+    ? <a href={url} target="_blank" rel="noopener noreferrer" className={`pl-xb ${cls}`} style={style} onClick={onClick}>{children}</a>
+    : <button type="button" className={cls} style={style} onClick={onClick}>{children}</button>;
+}
+function PrLinks({ prs, none = 'No PR' }: { prs: PrLink[]; none?: string }) {
+  if (!prs.length) return <>{none}</>;
+  return <>{prs.map((p, i) => <Fragment key={p.label}>{i > 0 && ', '}{p.url ? <a className="pl-xt" href={p.url} target="_blank" rel="noopener noreferrer">{p.label}</a> : p.label}</Fragment>)}</>;
+}
+/** A click anywhere on a table row opens it, except on the links and buttons inside. */
+const rowOpen = (open: () => void) => (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('a, button')) open(); };
 
 function LoadError({ text }: { text: string }) {
   return <div role="alert" style={css('background: #fde8ec; color: #b4233a; border-radius: 18px; padding: 10px 16px; font-size: 13px; font-weight: 500; margin-bottom: 12px')}>{text}</div>;
@@ -109,11 +123,11 @@ function Overview({ v }: { v: PulseVM }) {
 {v.hasRun && (<><div style={css("display: flex; flex-direction: column; gap: 8px; position: relative")}>
 <span style={css("align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 14px; background: rgba(255,255,255,.82); font-size: 12px; font-weight: 600; color: #4b32b8")}><span style={css("width: 8px; height: 8px; border-radius: 4px; background: #6d4fd8")}></span>Deploying · {v.runWhen}</span>
 <div className="pl-hn" style={css("font-weight: 500; line-height: 1.15; letter-spacing: -0.02em")}>{v.runPart} {v.runBranch} → {v.runEnv}</div>
-<div className="pl-opt" style={css("font-size: 12px; color: #3d414c")}>{v.runMeta}</div>
+<div className="pl-opt" style={css("font-size: 12px; color: #3d414c")}>{v.runMeta}{v.runPrs.length > 0 && (<> · <PrLinks prs={v.runPrs} /></>)}</div>
 <div className="pl-opt" style={css("display: flex; flex-direction: column; gap: 5px; max-width: 300px")}><div style={css("height: 6px; border-radius: 3px; background: rgba(255,255,255,.75); overflow: hidden")}><div style={css(`${v.runBar}; height: 6px; border-radius: 3px; background: #6d4fd8`)}></div></div><span style={css("font-size: 11px; color: #3d414c")}>{v.runProgress}</span></div>
 </div></>)}
 {v.noRun && (<><div style={css("font: 500 22px Inter, sans-serif; position: relative")}>Nothing deploying right now.</div></>)}
-{v.hasRun && (<><button type="button" className="pl-lvb" onClick={v.runOpen} style={css("position: relative; align-self: flex-start; display: inline-flex; align-items: center; gap: 12px; height: 40px; padding: 0 6px 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.9); background: rgba(255,255,255,.74); font: 500 13px Inter, sans-serif; color: #121214; cursor: pointer")}>Live now · open run<span style={css("width: 28px; height: 28px; border-radius: 14px; background: #fff; display: flex; align-items: center; justify-content: center")}><Icon size={13} w={2}><path d="M7 17L17 7M9 7h8v8"></path></Icon></span></button></>)}
+{v.hasRun && (<><ExtLink url={v.runUrl} cls="pl-lvb" onClick={v.runOpen} style={css("position: relative; align-self: flex-start; display: inline-flex; align-items: center; gap: 12px; height: 40px; padding: 0 6px 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.9); background: rgba(255,255,255,.74); font: 500 13px Inter, sans-serif; color: #121214; cursor: pointer")}>Live now · open run<span style={css("width: 28px; height: 28px; border-radius: 14px; background: #fff; display: flex; align-items: center; justify-content: center")}><Icon size={13} w={2}><path d="M7 17L17 7M9 7h8v8"></path></Icon></span></ExtLink></>)}
 </div>
 
 <div className="pl-eyes pl-glass" style={css("background: linear-gradient(160deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.2) 48%), rgba(255,255,255,.38); border: 1px solid rgba(255,255,255,.85); border-radius: 26px; padding: 18px 22px 8px; box-sizing: border-box; display: flex; flex-direction: column; min-width: 0")}>
@@ -137,8 +151,8 @@ function Overview({ v }: { v: PulseVM }) {
 {v.isApprTab && (<><div style={css("display: flex; flex-direction: column")}>
 {v.appr.map((d, i) => (<Fragment key={i}><div style={css("display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px dashed #e4e6eb")}>
 <span style={css("background: radial-gradient(circle at 50% 40%, #ffffff 0%, #ddd3ff 65%); box-shadow: 0 8px 18px -6px rgba(124,58,237,.45), inset 0 0 0 1px rgba(255,255,255,.9); color: #5b3fd0; width: 40px; height: 40px; border-radius: 20px; flex: none; display: flex; align-items: center; justify-content: center; font: 600 11px 'JetBrains Mono', monospace")}>{d.part}</span>
-<span style={css("flex: 1; min-width: 0")}><span style={css("display: block; font-size: 14px; font-weight: 500")}>{d.envPr}</span><span style={css("display: block; font-size: 12px; color: #6b6f7b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis")}>{d.by} · {d.short} · {d.when}</span></span>
-<button type="button" onClick={d.approve} style={css("height: 32px; padding: 0 14px; border-radius: 16px; border: 0; background: #121214; color: #fff; font: 500 12px Inter, sans-serif; cursor: pointer; flex: none")}>Approve</button><button type="button" className="pl-arr" onClick={d.open} aria-label="Review details"><Icon size={13} w={2}><path d="M7 17L17 7M9 7h8v8"></path></Icon></button>
+<span style={css("flex: 1; min-width: 0")}><span style={css("display: block; font-size: 14px; font-weight: 500")}>{d.env}{d.prs.length > 0 && (<> · <PrLinks prs={d.prs} /></>)}</span><span style={css("display: block; font-size: 12px; color: #6b6f7b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis")}>{d.by} · {d.short} · {d.when}</span></span>
+<ExtLink url={d.runUrl} onClick={d.approve} style={css("display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 16px; border: 0; background: #121214; color: #fff; font: 500 12px Inter, sans-serif; cursor: pointer; flex: none")}>Approve</ExtLink><button type="button" className="pl-arr" onClick={d.open} aria-label="Review details"><Icon size={13} w={2}><path d="M7 17L17 7M9 7h8v8"></path></Icon></button>
 </div></Fragment>))}
 <button type="button" className="pl-lnk2" onClick={v.goAwait} style={css("font-size: 13px; padding: 12px 0; align-self: flex-start")}>See all {v.awaitN} in history</button>
 </div></>)}
@@ -232,7 +246,7 @@ function Environments({ v }: { v: PulseVM }) {
 <table className="pl-t" style={css("min-width: 860px")}>
 <thead><tr><th scope="col" style={css("width: 28%")}>Environment</th><th scope="col" style={css("width: 12%")}>Health</th><th scope="col" style={css("width: 20%")}>Frontend</th><th scope="col" style={css("width: 20%")}>Backend</th><th scope="col" style={css("width: 20%")}>Last deploy</th></tr></thead>
 <tbody>
-{v.envRows.map((e, i) => (<Fragment key={i}><tr>
+{v.envRows.map((e, i) => (<Fragment key={i}><tr className="pl-rowc" onClick={rowOpen(e.open)}>
 <td><div style={css("display: flex; flex-direction: column; gap: 3px")}><span style={css("display: flex; align-items: center; gap: 8px")}><button type="button" className="pl-lnk2" onClick={e.open}>{e.name}</button>{e.prod && (<><span style={css("height: 20px; padding: 0 7px; border-radius: 6px; background: #f1ecff; color: #5b3fd6; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center")}>PROD</span></>)}</span><span style={css("font: 400 12px 'JetBrains Mono', monospace; color: #646978")}>{e.region}</span>{e.hasNote && (<><span style={css("font-size: 12px; color: #a04a12")}>{e.note}</span></>)}</div></td>
 <td><span style={css(`${e.hStyle}; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 13px; font: 500 12px 'JetBrains Mono', monospace; white-space: nowrap`)}><span style={css(`${e.hDot}; width: 6px; height: 6px; border-radius: 3px`)}></span>{e.ms}</span></td>
 <td><div style={css("display: flex; flex-direction: column; gap: 2px")}><span style={css("font: 500 13px 'JetBrains Mono', monospace")}>{e.fe}</span><span style={css("font-size: 12px; color: #646978")}>{e.feAge}</span></div></td>
@@ -290,12 +304,12 @@ function History({ v }: { v: PulseVM }) {
 <table className="pl-t" style={css("min-width: 900px")}>
 <thead><tr><th scope="col" style={css("width: 15%")}>Status</th><th scope="col" style={css("width: 14%")}>Environment</th><th scope="col" style={css("width: 22%")}>Change</th><th scope="col" style={css("width: 17%")}>By</th><th scope="col" style={css("width: 14%")}>Run / PR</th><th scope="col" style={css("width: 9%")}>Took</th><th scope="col" style={css("width: 9%")}>When</th></tr></thead>
 <tbody>
-{v.histRows.map((d, i) => (<Fragment key={i}><tr>
+{v.histRows.map((d, i) => (<Fragment key={i}><tr className="pl-rowc" onClick={rowOpen(d.open)}>
 <td><span style={css(`${d.stStyle}; height: 26px; padding: 0 10px; border-radius: 13px; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; white-space: nowrap`)}>{d.stLabel}</span></td>
 <td style={css("font-weight: 500")}>{d.env}</td>
 <td><div style={css("display: flex; align-items: center; gap: 8px")}><span style={css(`${d.partStyle}; height: 22px; min-width: 26px; border-radius: 6px; font: 600 11px 'JetBrains Mono', monospace; display: inline-flex; align-items: center; justify-content: center`)}>{d.part}</span><button type="button" className="pl-lnk2" onClick={d.open} style={css("font: 500 13px 'JetBrains Mono', monospace")}>{d.branch} <span style={css("color: #646978; font-weight: 400")}>{d.short}</span></button></div></td>
 <td style={css("color: #3d414c; font-size: 13px")}>{d.by}</td>
-<td><div style={css("display: flex; flex-direction: column; gap: 2px; font: 400 12px 'JetBrains Mono', monospace")}><span>{d.runTxt}</span><span style={css("color: #646978")}>{d.prTxt}</span></div></td>
+<td><div style={css("display: flex; flex-direction: column; gap: 2px; font: 400 12px 'JetBrains Mono', monospace")}><span>{d.runUrl ? <a className="pl-xt" href={d.runUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open workflow run ${d.runTxt}`}>{d.runTxt}</a> : d.runTxt}</span><span style={css("color: #646978")}><PrLinks prs={d.prs} /></span></div></td>
 <td style={css("color: #3d414c; font-size: 13px; white-space: nowrap")}>{d.dur}</td>
 <td style={css("color: #3d414c; font-size: 13px; white-space: nowrap")}>{d.when}</td>
 </tr></Fragment>))}
@@ -333,11 +347,11 @@ function Drawer({ v }: { v: PulseVM }) {
 <div style={css("background: #f6f7f9; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 6px")}><span style={css("font-size: 12px; color: #646978; font-weight: 500")}>Branch and version</span><span style={css("font: 500 14px 'JetBrains Mono', monospace")}>{v.ddBranch}</span><span style={css("font: 400 12px 'JetBrains Mono', monospace; color: #3d414c; word-break: break-all")}>{v.ddVer}</span></div>
 <div style={css("display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px")}>
 <div style={css("background: #f6f7f9; border-radius: 18px; padding: 14px")}><div style={css("font-size: 12px; color: #646978; font-weight: 500")}>By</div><div style={css("font-size: 13px; font-weight: 500; margin-top: 6px; word-break: break-word")}>{v.ddBy}</div></div>
-<div style={css("background: #f6f7f9; border-radius: 18px; padding: 14px")}><div style={css("font-size: 12px; color: #646978; font-weight: 500")}>Pull request</div><div style={css("font-size: 13px; font-weight: 500; margin-top: 6px")}>{v.ddPr}</div></div>
+<div style={css("background: #f6f7f9; border-radius: 18px; padding: 14px")}><div style={css("font-size: 12px; color: #646978; font-weight: 500")}>Pull request</div><div style={css("font-size: 13px; font-weight: 500; margin-top: 6px")}><PrLinks prs={v.ddPrs} none="None" /></div></div>
 <div style={css("background: #f6f7f9; border-radius: 18px; padding: 14px")}><div style={css("font-size: 12px; color: #646978; font-weight: 500")}>Took</div><div style={css("font-size: 13px; font-weight: 500; margin-top: 6px")}>{v.ddDur}</div></div>
 </div>
-{v.ddAwait && (<><div style={css("background: #fff0e3; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px")}><span style={css("font-size: 14px; color: #a04a12; font-weight: 500")}>This deploy is waiting for an admin to approve it.</span><div style={css("display: flex; gap: 8px; flex-wrap: wrap")}><button type="button" className="pl-btn pl-dk" onClick={v.ddApprove}>Approve and deploy</button><button type="button" className="pl-btn" onClick={v.ddReject} style={css("background: #fff")}>Reject</button></div></div></>)}
-<button type="button" className="pl-btn" onClick={v.ddWorkflow} style={css("align-self: flex-start")}><Icon size={14} w={1.8}><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></Icon>Open workflow run</button>
+{v.ddAwait && (<><div style={css("background: #fff0e3; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px")}><span style={css("font-size: 14px; color: #a04a12; font-weight: 500")}>This deploy is waiting for an admin to approve it.</span><div style={css("display: flex; gap: 8px; flex-wrap: wrap")}><ExtLink url={v.ddUrl} cls="pl-btn pl-dk" onClick={v.ddApprove}>Approve and deploy</ExtLink><ExtLink url={v.ddUrl} cls="pl-btn" onClick={v.ddReject} style={css("background: #fff")}>Reject</ExtLink></div></div></>)}
+<ExtLink url={v.ddUrl} cls="pl-btn" onClick={v.ddWorkflow} style={css("align-self: flex-start")}><Icon size={14} w={1.8}><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></Icon>Open workflow run</ExtLink>
 </div></>)}
 </div></div>
   );

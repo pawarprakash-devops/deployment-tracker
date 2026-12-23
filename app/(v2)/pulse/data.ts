@@ -34,9 +34,11 @@ export interface DriftPair { from: string; to: string; fromEnv: string; toEnv: s
 export type StatusKey = 'Success' | 'Running' | 'Awaiting' | 'Queued' | 'Failed' | 'Rejected' | 'Cancelled' | 'RolledBack' | 'Other' | 'None';
 export type Part = 'FE' | 'BE' | '';
 export type Tier = 'prod' | 'pre' | 'dev';
+/** `url` is empty when the notes do not say which repo the number belongs to. */
+export interface PrLink { label: string; url: string }
 export interface Dep {
   id: string; run: string; url: string; st: StatusKey; rawStatus: string; env: string; part: Part; branch: string; ver: string;
-  by: string; pr: string; secs: number; at: number;
+  by: string; prs: PrLink[]; secs: number; at: number;
 }
 export interface Env {
   name: string; tier: Tier; region: string; health: 'ok' | 'slow' | 'error' | 'down' | 'unknown'; ms: number | null; message: string;
@@ -68,6 +70,18 @@ function partOf(r: DeploymentRow): Part {
   return fe && !be ? 'FE' : be && !fe ? 'BE' : '';
 }
 
+// Notes hold "PR #4275" with a "Component:", or "PR #FE#4174, BE#4106" when one run ships both parts.
+function prsOf(notes: string, part: Part): PrLink[] {
+  const out = new Map<string, PrLink>();
+  for (const m of notes.matchAll(/(?:\b(FE|BE)\s*#\s*|\bPR\s*#?\s*|#\s*)(\d{2,7})\b/gi)) {
+    const side = m[1]?.toUpperCase() || part;
+    const repo = side === 'FE' ? 'vidai-react' : side === 'BE' ? 'vidai-backend' : '';
+    const label = m[1] ? `${side} #${m[2]}` : `PR #${m[2]}`;
+    out.set(label, { label, url: repo && `https://github.com/vidaisolutions/${repo}/pull/${m[2]}` });
+  }
+  return [...out.values()];
+}
+
 export function toDep(r: DeploymentRow): Dep {
   const part = partOf(r);
   const url = /^https?:\/\//i.test(r.ticket_link ?? '') ? r.ticket_link! : '';
@@ -82,7 +96,7 @@ export function toDep(r: DeploymentRow): Dep {
     branch: (part === 'FE' ? r.frontend_branch : part === 'BE' ? r.backend_branch : null) || r.branch || r.backend_branch || r.frontend_branch || '',
     ver: (part === 'FE' ? r.frontend_version : part === 'BE' ? r.backend_version : null) || r.version || r.backend_version || r.frontend_version || '',
     by: r.requested_by || r.deployed_by || 'Unknown', // deployed_by is "GitHub Actions" on real runs
-    pr: /(?:PR|FE|BE)\s*#?\s*(\d{2,7})\b/i.exec(r.notes ?? '')?.[1] ?? /#(\d{2,7})\b/.exec(r.notes ?? '')?.[1] ?? '',
+    prs: prsOf(r.notes ?? '', part),
     secs: Number(r.duration_seconds) || 0,
     at: ts(r.started_at) || ts(r.created_at),
   };
