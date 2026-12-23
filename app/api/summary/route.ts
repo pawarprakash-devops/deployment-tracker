@@ -40,7 +40,7 @@ export async function GET() {
         GROUP BY g ORDER BY g`),
       pool.query(`
         SELECT DISTINCT ON (environment) environment, status
-        FROM ${BASE} ORDER BY environment, started_at DESC`),
+        FROM ${BASE} ORDER BY environment, started_at DESC, created_at DESC`),
     ]);
     const t = totals.rows[0];
     return NextResponse.json(

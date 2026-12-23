@@ -78,3 +78,8 @@ body:has(.pl-page){background:#eef0f3}
 .pl-sel:focus,.pl-page label:has(> svg):focus-within,.pl-page input[type=password]:focus{outline:none;background:#fff!important;box-shadow:0 0 0 2px #6d4fd8,0 0 0 6px rgba(109,79,216,.18)}.pl-page label:has(> svg) input:focus-visible{outline:none}.pl-selw:focus-within svg{color:#6d4fd8}
 @media (prefers-reduced-motion:reduce){.pl-sel,.pl-page label:has(> svg){transition:none}}
 .pl-scr .pl-sel,.pl-scr .pl-seg,.pl-scr label:has(> svg){background:rgba(255,255,255,.78)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}.pl-scr .pl-sel:hover{background:#fff!important}.pl-scr .pl-sel:focus,.pl-scr label:has(> svg):focus-within{background:#fff!important}.pl-scr .pl-seg button.pl-on{background:#16181d;color:#fff;box-shadow:none}
+/* Links out to GitHub (runs and pull requests). */
+a.pl-xb{box-sizing:border-box;text-decoration:none;color:#16181d}
+a.pl-xt{color:#4a35b8;text-decoration:underline;text-decoration-color:rgba(74,53,184,.35);text-underline-offset:3px}a.pl-xt:hover{text-decoration-color:currentColor}
+a.pl-xb:focus-visible,a.pl-xt:focus-visible{outline:2px solid #6d4fd8;outline-offset:2px}
+.pl-rowc{cursor:pointer}.pl-rowc:hover td{background:rgba(255,255,255,.55)}
